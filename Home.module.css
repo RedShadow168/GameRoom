@@ -1,0 +1,70 @@
+# 🎮 GameRoom
+
+Site de mini-jeux multijoueur avec 18 jeux, multijoueur temps réel, leaderboard, et 55 langues.
+
+## Jeux inclus
+- ♟️ Échecs (multijoueur temps réel)
+- 🔴 Puissance 4 (multijoueur temps réel)
+- ⭕ Morpion (multijoueur temps réel)
+- ⚫ Go 9×9 (multijoueur temps réel)
+- 🔵 Dames (multijoueur temps réel)
+- 🚢 Bataille Navale (multijoueur temps réel)
+- 🟡 Gomoku 15×15 (multijoueur temps réel)
+- ✊ Pierre-Feuille-Ciseaux
+- 🪝 Pendu
+- 🧠 Quiz
+- 🃏 Memory
+- 🐍 Snake
+- 💣 Démineur
+- 🔤 Wordle FR
+- 🔢 2048
+- 🧱 Casse-Briques
+- ➕ Math Race
+- ⌨️ Frappe Rapide
+
+---
+
+## 🚀 Déploiement en 5 minutes
+
+### Étape 1 – Créer une base de données Supabase (gratuit)
+
+1. Va sur **https://supabase.com** → "Start your project"
+2. Crée un compte gratuit
+3. Clique **"New project"**, donne-lui un nom (ex: `gameroom`)
+4. Attends que le projet se crée (~1min)
+5. Va dans **SQL Editor** → colle le contenu de `supabase_setup.sql` → **Run**
+6. Va dans **Settings > API** et copie :
+   - `Project URL` → c'est `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon / public` key → c'est `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+### Étape 2 – Déployer sur Vercel (gratuit)
+
+1. Va sur **https://github.com** → crée un nouveau repo (ex: `gameroom`) → uploade tous les fichiers
+2. Va sur **https://vercel.com** → "Add New Project" → importe ton repo GitHub
+3. Avant de déployer, clique **"Environment Variables"** et ajoute :
+   - `NEXT_PUBLIC_SUPABASE_URL` = ta valeur Supabase
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = ta valeur Supabase
+4. Clique **Deploy** 🚀
+
+→ Ton site sera disponible sur **https://gameroom.vercel.app** (ou un nom similaire)
+
+### Étape 3 – Jouer avec des amis
+
+1. Va sur ton site
+2. Choisis un jeu → un code de salle est généré
+3. Copie le lien → envoie-le à un ami
+4. Les coups se synchronisent en **temps réel** !
+
+---
+
+## Développement local
+
+```bash
+npm install
+# Crée un fichier .env.local avec tes clés Supabase :
+# NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+npm run dev
+```
+
+Ouvre http://localhost:3000

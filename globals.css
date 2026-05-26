@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react'
+import styles from './Games.module.css'
+
+export default function Breakout({ submitScore }) {
+  const canvasRef = useRef(null)
+  const stateRef = useRef(null)
+  const rafRef = useRef(null)
+  const [status, setStatus] = useState('idle')
+  const [score, setScore] = useState(0)
+
+  const W=480, H=360, PADDLE_W=80, PADDLE_H=10, BALL_R=7
+  const COLS=10, ROWS=5
+
+  const initState = () => {
+    const bricks=[]
+    const colors=['#e24b4a','#ef9f27','#7c6fef','#1d9e75','#6ee7f7']
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) bricks.push({r,c,alive:true,color:colors[r]})
+    return {
+      paddle:{x:W/2-PADDLE_W/2,y:H-30},
+      ball:{x:W/2,y:H-60,vx:3,vy:-4},
+      bricks, score:0, lives:3, running:true,
+    }
+  }
+
+  const BW=()=>Math.floor((W-20)/COLS)-4
+  const BH=16, BPAD=4, BOX=20
+
+  const draw=(s)=>{
+    const cv=canvasRef.current; if(!cv) return
+    const ctx=cv.getContext('2d')
+    ctx.fillStyle='#0a0a14'; ctx.fillRect(0,0,W,H)
+    // bricks
+    s.bricks.forEach(b=>{
+      if(!b.alive) return
+      const bw=BW()
+      ctx.fillStyle=b.color
+      ctx.beginPath(); ctx.roundRect(BOX+b.c*(bw+BPAD),40+b.r*(BH+BPAD),bw,BH,3); ctx.fill()
+    })
+    // paddle
+    ctx.fillStyle='#7c6fef'
+    ctx.beginPath(); ctx.roundRect(s.paddle.x,s.paddle.y,PADDLE_W,PADDLE_H,5); ctx.fill()
+    // ball
+    ctx.fillStyle='#ef9f27'
+    ctx.beginPath(); ctx.arc(s.ball.x,s.ball.y,BALL_R,0,Math.PI*2); ctx.fill()
+    // lives
+    ctx.fillStyle='var(--muted)'; ctx.font='13px system-ui'
+    ctx.fillText(`♥ ${s.lives}`,10,H-10)
+  }
+
+  const loop=()=>{
+    const s=stateRef.current; if(!s||!s.running) return
+    const b=s.ball, p=s.paddle, bw=BW()
+    b.x+=b.vx; b.y+=b.vy
+    // walls
+    if(b.x-BALL_R<0||b.x+BALL_R>W) b.vx*=-1
+    if(b.y-BALL_R<0) b.vy*=-1
+    // paddle
+    if(b.y+BALL_R>=p.y&&b.y-BALL_R<=p.y+PADDLE_H&&b.x>=p.x&&b.x<=p.x+PADDLE_W) {
+      b.vy=Math.abs(b.vy)*-1
+      b.vx+=((b.x-(p.x+PADDLE_W/2))/(PADDLE_W/2))*2
+    }
+    // bricks
+    s.bricks.forEach(brick=>{
+      if(!brick.alive) return
+      const bx=BOX+brick.c*(bw+BPAD), by=40+brick.r*(BH+BPAD)
+      if(b.x+BALL_R>bx&&b.x-BALL_R<bx+bw&&b.y+BALL_R>by&&b.y-BALL_R<by+BH) {
+        brick.alive=false; b.vy*=-1; s.score+=10; setScore(s.score)
+        if(s.bricks.every(br=>!br.alive)){ s.running=false; setStatus('won'); submitScore(s.score) }
+      }
+    })
+    // lose ball
+    if(b.y>H+20) {
+      s.lives--
+      if(s.lives<=0){ s.running=false; setStatus('dead'); submitScore(s.score) }
+      else { b.x=W/2; b.y=H-60; b.vx=3; b.vy=-4 }
+    }
+    draw(s)
+    rafRef.current=requestAnimationFrame(loop)
+  }
+
+  useEffect(()=>{
+    const mv=(e)=>{
+      if(!stateRef.current) return
+      const cv=canvasRef.current; if(!cv) return
+      const rect=cv.getBoundingClientRect()
+      const mx=(e.clientX||e.touches?.[0]?.clientX||0)-rect.left
+      stateRef.current.paddle.x=Math.max(0,Math.min(W-PADDLE_W,mx-PADDLE_W/2))
+    }
+    window.addEventListener('mousemove',mv)
+    window.addEventListener('touchmove',mv,{passive:true})
+    return ()=>{ window.removeEventListener('mousemove',mv); window.removeEventListener('touchmove',mv); cancelAnimationFrame(rafRef.current) }
+  },[])
+
+  const start=()=>{
+    cancelAnimationFrame(rafRef.current)
+    stateRef.current=initState()
+    setScore(0); setStatus('playing')
+    rafRef.current=requestAnimationFrame(loop)
+  }
+
+  return (
+    <div className={styles.game}>
+      <div className={styles.status}>Score : {score}</div>
+      <div style={{position:'relative'}}>
+        <canvas ref={canvasRef} width={W} height={H} className={styles.breakoutCanvas} style={{maxWidth:'100%'}}/>
+        {status!=='playing'&&(
+          <div className={styles.snakeOverlay}>
+            {status==='dead'&&<p style={{fontSize:'1.1rem',fontWeight:700}}>💀 Perdu — {score} pts</p>}
+            {status==='won'&&<p style={{fontSize:'1.1rem',fontWeight:700}}>🏆 Gagné — {score} pts</p>}
+            <button className="btn btn-primary" onClick={start}>{status==='idle'?'▶ Jouer':'🔄 Rejouer'}</button>
+          </div>
+        )}
+      </div>
+      <p style={{fontSize:'0.75rem',color:'var(--muted)',marginTop:'0.5rem'}}>Déplace ta souris pour contrôler la raquette</p>
+    </div>
+  )
+}

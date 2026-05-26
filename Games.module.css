@@ -1,0 +1,108 @@
+import { useState, useEffect } from 'react'
+import styles from './Games.module.css'
+
+const COLORS = {0:'#1a1a2e',2:'#2a2a4e',4:'#3a3a6e',8:'#4a3a8e',16:'#5a3aae',32:'#7c6fef',64:'#9c5fef',128:'#ef9f27',256:'#ef7f27',512:'#ef5f27',1024:'#e24b4a',2048:'#ef2020'}
+const TC = {0:'#444',2:'#ddd',4:'#ddd',8:'#fff',16:'#fff',32:'#fff',64:'#fff',128:'#fff',256:'#fff',512:'#fff',1024:'#fff',2048:'#fff'}
+
+function empty() { return Array(4).fill(null).map(()=>Array(4).fill(0)) }
+
+function addTile(b) {
+  const empty = []
+  b.forEach((row,r)=>row.forEach((v,c)=>{ if(!v) empty.push([r,c]) }))
+  if(!empty.length) return b
+  const [r,c] = empty[Math.floor(Math.random()*empty.length)]
+  const nb = b.map(row=>[...row]); nb[r][c]=Math.random()<0.9?2:4; return nb
+}
+
+function slide(row) {
+  const vals = row.filter(v=>v); let score=0
+  for(let i=0;i<vals.length-1;i++) { if(vals[i]===vals[i+1]){ vals[i]*=2; score+=vals[i]; vals.splice(i+1,1) } }
+  while(vals.length<4) vals.push(0)
+  return {row:vals,score}
+}
+
+function move(b, dir) {
+  let nb=b.map(r=>[...r]), sc=0, moved=false
+  const transform=(board)=>board
+  if(dir==='left'||dir==='right') {
+    for(let r=0;r<4;r++){
+      const row=dir==='right'?[...nb[r]].reverse():nb[r]
+      const {row:nr,score}=slide(row)
+      const final=dir==='right'?nr.reverse():nr
+      if(final.join()!==nb[r].join()) moved=true
+      nb[r]=final; sc+=score
+    }
+  } else {
+    for(let c=0;c<4;c++){
+      let col=nb.map(r=>r[c]); if(dir==='down') col=col.reverse()
+      const {row:nc,score}=slide(col)
+      const final=dir==='down'?nc.reverse():nc
+      if(final.join()!==col.reverse().reverse().join()) moved=true
+      nb.forEach((r,ri)=>r[c]=final[ri]); sc+=score
+    }
+  }
+  return {board:moved?addTile(nb):nb,score:sc,moved}
+}
+
+export default function Game2048({ submitScore }) {
+  const init = () => addTile(addTile(empty()))
+  const [board, setBoard] = useState(init)
+  const [score, setScore] = useState(0)
+  const [best, setBest] = useState(0)
+  const [over, setOver] = useState(false)
+
+  const canMove = (b) => {
+    for(let r=0;r<4;r++) for(let c=0;c<4;c++){
+      if(!b[r][c]) return true
+      if(c<3&&b[r][c]===b[r][c+1]) return true
+      if(r<3&&b[r][c]===b[r+1][c]) return true
+    }
+    return false
+  }
+
+  const doMove = (dir) => {
+    if(over) return
+    const {board:nb,score:sc,moved}=move(board,dir)
+    if(!moved) return
+    const ns=score+sc
+    setBoard(nb); setScore(ns)
+    setBest(b=>Math.max(b,ns))
+    if(!canMove(nb)) { setOver(true); submitScore(ns) }
+  }
+
+  useEffect(()=>{
+    const h=(e)=>{
+      const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}
+      if(map[e.key]){ doMove(map[e.key]); e.preventDefault() }
+    }
+    window.addEventListener('keydown',h)
+    return ()=>window.removeEventListener('keydown',h)
+  })
+
+  const reset=()=>{ setBoard(init()); setScore(0); setOver(false) }
+
+  return (
+    <div className={styles.game}>
+      <div style={{display:'flex',gap:'16px',marginBottom:'0.25rem'}}>
+        <div style={{textAlign:'center'}}><div style={{fontSize:'0.72rem',color:'var(--muted)'}}>SCORE</div><div style={{fontWeight:800,fontSize:'1.1rem'}}>{score}</div></div>
+        <div style={{textAlign:'center'}}><div style={{fontSize:'0.72rem',color:'var(--muted)'}}>MEILLEUR</div><div style={{fontWeight:800,fontSize:'1.1rem'}}>{best}</div></div>
+      </div>
+      {over&&<div className={styles.status}>💀 Game Over !</div>}
+      <div className={styles.g2048Board}>
+        {board.map((row,r)=>row.map((v,c)=>(
+          <div key={`${r}${c}`} className={styles.g2048Cell} style={{background:COLORS[v]||'#ef2020',color:TC[v]||'#fff'}}>
+            {v||''}
+          </div>
+        )))}
+      </div>
+      <p style={{fontSize:'0.75rem',color:'var(--muted)',marginTop:'0.5rem'}}>Flèches du clavier ou swipe</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,44px)',gap:4,marginTop:'0.5rem'}}>
+        <div/><button style={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,width:44,height:44,fontSize:'1.1rem',color:'var(--text)'}} onClick={()=>doMove('up')}>▲</button><div/>
+        <button style={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,width:44,height:44,fontSize:'1.1rem',color:'var(--text)'}} onClick={()=>doMove('left')}>◀</button><div/>
+        <button style={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,width:44,height:44,fontSize:'1.1rem',color:'var(--text)'}} onClick={()=>doMove('right')}>▶</button>
+        <div/><button style={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,width:44,height:44,fontSize:'1.1rem',color:'var(--text)'}} onClick={()=>doMove('down')}>▼</button><div/>
+      </div>
+      <button className="reset-btn" onClick={reset}>Nouvelle partie</button>
+    </div>
+  )
+}
